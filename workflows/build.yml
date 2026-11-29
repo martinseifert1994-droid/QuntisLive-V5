@@ -1,0 +1,25 @@
+name: Build QuntisLive V5
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install ESP32 core
+        run: |
+          arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core install esp32:esp32@3.0.7 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+      - name: Build for ESP32-C3 (4 MB, default OTA partitions)
+        run: |
+          arduino-cli compile --fqbn esp32:esp32:esp32c3:FlashSize=4M,PartitionScheme=default --output-dir build QuntisLive
+          mkdir -p artifact
+          cp build/QuntisLive.ino.bin artifact/QuntisLive-V5-OTA.bin
+          test $(stat -c%s artifact/QuntisLive-V5-OTA.bin) -le 1310720
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QuntisLive-V5-Firmware
+          path: artifact/QuntisLive-V5-OTA.bin
